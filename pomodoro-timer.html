@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Pomodoro Timer — 25-Minute Focus Sessions with Task List</title>
+<meta name="description" content="Free Pomodoro timer: 25-minute focus sessions with 5-minute breaks, custom lengths, and a task list saved on your device. No sign-up needed.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Time &amp; Productivity Tools</a>
+  <span>Free tools that run in your browser — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">&larr; All tools</a></p>
+  <h1>Pomodoro Timer</h1>
+  <p class="lead">Work in focused 25-minute sessions with a 5-minute break after each one. After four sessions, take a longer 15-minute break. Your task list is saved on your device.</p>
+
+  <div class="card">
+    <p class="timer-mode" id="mode-label">Focus session 1 of 4</p>
+    <div class="timer-display" id="timer-display">25:00</div>
+    <div class="progress"><div id="progress-bar"></div></div>
+    <p style="text-align:center" id="status-line">Ready when you are.</p>
+    <div class="btn-row">
+      <button id="start-pause-btn" type="button">Start</button>
+      <button id="reset-btn" class="secondary" type="button">Reset</button>
+      <button id="skip-btn" class="secondary" type="button">Skip to break</button>
+    </div>
+    <label for="focus-mins">Focus length (minutes)</label>
+    <input type="number" id="focus-mins" min="1" max="120" value="25">
+    <label for="break-mins">Short break length (minutes)</label>
+    <input type="number" id="break-mins" min="1" max="60" value="5">
+    <label for="long-break-mins">Long break length (minutes)</label>
+    <input type="number" id="long-break-mins" min="1" max="60" value="15">
+    <button id="apply-btn" class="secondary" type="button">Apply lengths</button>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">My tasks</h2>
+    <label for="task-input">Add a task</label>
+    <input type="text" id="task-input" placeholder="e.g. Finish the report" maxlength="120">
+    <button id="add-task-btn" type="button">Add task</button>
+    <ul class="task-list" id="task-list"></ul>
+    <p class="hint">Tasks are stored in your browser (localStorage) on this device only.</p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>Press <strong>Start</strong> to begin a focus session. Work on one task until the timer ends — then take the break it gives you. After four focus sessions you get a longer break, and the cycle starts again. You can change the focus, short-break, and long-break lengths at any time with <strong>Apply lengths</strong>; changing them resets the current session. The timer plays a short beep when a session ends (your browser may ask you to interact with the page first before sound is allowed).</p>
+
+  <h2>Worked example</h2>
+  <div class="example">
+    <p><strong>Question:</strong> You start at 9:00 AM with the default settings. When does your first break begin, and when does your long break start?</p>
+    <p><strong>Answer:</strong> Your first 25-minute focus session ends at 9:25 AM, followed by a 5-minute break. After four focus sessions (9:00–9:25, 9:30–9:55, 10:00–10:25, 10:30–10:55) with 5-minute breaks between them, your 15-minute long break starts at 10:55 AM.</p>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <h3>What is the Pomodoro Technique?</h3>
+    <p>A time-management method where you work in short, focused intervals — traditionally 25 minutes — separated by short breaks. The idea is that a clear, short deadline keeps you focused and makes big tasks feel manageable.</p>
+    <h3>Can I change the 25-minute default?</h3>
+    <p>Yes. Set any focus length from 1 to 120 minutes, and any break length, then press "Apply lengths". Some people prefer 50-minute focus sessions with 10-minute breaks.</p>
+    <h3>Do my tasks stay saved?</h3>
+    <p>Yes, on this device and in this browser. They are stored in localStorage, so they survive closing the tab — but clearing your browser data will remove them.</p>
+    <h3>Does the timer keep running if I switch tabs?</h3>
+    <p>Yes, it keeps counting in the background, though some browsers slow down background tabs slightly. The timer is based on real clock time, so it stays accurate even if the display updates late.</p>
+    <h3>What if I get interrupted mid-session?</h3>
+    <p>Press "Reset" to restart the current session, or "Skip to break" to move on. The method works best when you note the interruption and return to the task, rather than abandoning the session.</p>
+  </div>
+</main>
+<footer>
+  <p><a href="index.html">&larr; Back to all time &amp; productivity tools</a></p>
+  <p>Time &amp; Productivity Tools — all calculations run in your browser; nothing you type is sent anywhere.</p>
+</footer>
+<script src="tools.js"></script>
+<script>
+(function () {
+  var TASK_KEY = 'pomodoroTasks';
+  var focusLen = 25 * 60, breakLen = 5 * 60, longBreakLen = 15 * 60;
+  var mode = 'focus'; // 'focus' | 'break' | 'longBreak'
+  var completedFocus = 0;
+  var remaining = focusLen;
+  var running = false;
+  var endAt = null;
+  var interval = null;
+  var audioCtx = null;
+
+  var display = document.getElementById('timer-display');
+  var modeLabel = document.getElementById('mode-label');
+  var statusLine = document.getElementById('status-line');
+  var progressBar = document.getElementById('progress-bar');
+  var startBtn = document.getElementById('start-pause-btn');
+
+  function beep() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.frequency.value = 880; gain.gain.value = 0.15;
+      osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+    } catch (e) {}
+  }
+
+  function totalForMode() {
+    return mode === 'focus' ? focusLen : (mode === 'break' ? breakLen : longBreakLen);
+  }
+
+  function updateLabel() {
+    if (mode === 'focus') modeLabel.textContent = 'Focus session ' + (completedFocus + 1) + ' of 4';
+    else if (mode === 'break') modeLabel.textContent = 'Short break — relax';
+    else modeLabel.textContent = 'Long break — well done!';
+  }
+
+  function render() {
+    display.textContent = TimeTools.formatMinutesSeconds(remaining);
+    var total = totalForMode();
+    progressBar.style.width = (total > 0 ? (100 * (total - remaining) / total) : 0) + '%';
+    updateLabel();
+  }
+
+  function tick() {
+    remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    render();
+    if (remaining <= 0) {
+      clearInterval(interval); interval = null; running = false;
+      startBtn.textContent = 'Start';
+      beep();
+      if (mode === 'focus') {
+        completedFocus++;
+        if (completedFocus % 4 === 0) {
+          mode = 'longBreak'; remaining = longBreakLen;
+          statusLine.textContent = 'Four sessions done — enjoy your long break!';
+        } else {
+          mode = 'break'; remaining = breakLen;
+          statusLine.textContent = 'Focus session done — take a short break.';
+        }
+      } else {
+        if (mode === 'longBreak') completedFocus = 0;
+        mode = 'focus'; remaining = focusLen;
+        statusLine.textContent = 'Break over — ready for the next focus session?';
+      }
+      render();
+    }
+  }
+
+  startBtn.addEventListener('click', function () {
+    if (running) {
+      clearInterval(interval); interval = null; running = false;
+      remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      startBtn.textContent = 'Resume';
+      statusLine.textContent = 'Paused.';
+      render();
+    } else {
+      endAt = Date.now() + remaining * 1000;
+      interval = setInterval(tick, 250);
+      running = true;
+      startBtn.textContent = 'Pause';
+      statusLine.textContent = mode === 'focus' ? 'Focusing — no distractions!' : 'On break — stretch and breathe.';
+    }
+  });
+
+  document.getElementById('reset-btn').addEventListener('click', function () {
+    if (interval) clearInterval(interval);
+    interval = null; running = false;
+    remaining = totalForMode();
+    startBtn.textContent = 'Start';
+    statusLine.textContent = 'Timer reset.';
+    render();
+  });
+
+  document.getElementById('skip-btn').addEventListener('click', function () {
+    if (interval) clearInterval(interval);
+    interval = null; running = false;
+    startBtn.textContent = 'Start';
+    if (mode === 'focus') {
+      mode = 'break'; remaining = breakLen;
+      statusLine.textContent = 'Skipped to your break.';
+    } else {
+      mode = 'focus'; remaining = focusLen;
+      statusLine.textContent = 'Break skipped — back to focus.';
+    }
+    render();
+  });
+
+  document.getElementById('apply-btn').addEventListener('click', function () {
+    var f = parseInt(document.getElementById('focus-mins').value, 10);
+    var b = parseInt(document.getElementById('break-mins').value, 10);
+    var l = parseInt(document.getElementById('long-break-mins').value, 10);
+    if (f >= 1 && f <= 120) focusLen = f * 60;
+    if (b >= 1 && b <= 60) breakLen = b * 60;
+    if (l >= 1 && l <= 60) longBreakLen = l * 60;
+    if (interval) clearInterval(interval);
+    interval = null; running = false;
+    startBtn.textContent = 'Start';
+    remaining = totalForMode();
+    statusLine.textContent = 'Lengths updated — timer reset.';
+    render();
+  });
+
+  /* --- Task list (localStorage) --- */
+  var tasks = [];
+  try { tasks = JSON.parse(localStorage.getItem(TASK_KEY)) || []; } catch (e) { tasks = []; }
+  var taskList = document.getElementById('task-list');
+  var taskInput = document.getElementById('task-input');
+
+  function saveTasks() {
+    try { localStorage.setItem(TASK_KEY, JSON.stringify(tasks)); } catch (e) {}
+  }
+
+  function renderTasks() {
+    taskList.innerHTML = '';
+    tasks.forEach(function (t, i) {
+      var li = document.createElement('li');
+      if (t.done) li.className = 'done';
+      var span = document.createElement('span');
+      span.className = 'task-text';
+      span.textContent = t.text;
+      var doneBtn = document.createElement('button');
+      doneBtn.type = 'button';
+      doneBtn.textContent = t.done ? 'Undo' : 'Done';
+      doneBtn.addEventListener('click', function () {
+        tasks[i].done = !tasks[i].done; saveTasks(); renderTasks();
+      });
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'secondary';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', function () {
+        tasks.splice(i, 1); saveTasks(); renderTasks();
+      });
+      li.appendChild(span); li.appendChild(doneBtn); li.appendChild(delBtn);
+      taskList.appendChild(li);
+    });
+  }
+
+  function addTask() {
+    var text = taskInput.value.trim();
+    if (!text) return;
+    tasks.push({ text: text, done: false });
+    taskInput.value = '';
+    saveTasks(); renderTasks();
+  }
+  document.getElementById('add-task-btn').addEventListener('click', addTask);
+  taskInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') addTask(); });
+
+  render();
+  renderTasks();
+})();
+</script>
+</body>
+</html>

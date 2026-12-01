@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free World Clock — Live Times in New York, London, Tokyo, Sydney &amp; More</title>
+<meta name="description" content="Free live world clock: current times in New York, Los Angeles, Chicago, London, Paris, Tokyo, Sydney, Dubai, Karachi, and more. Daylight saving time handled automatically.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Time &amp; Productivity Tools</a>
+  <span>Free tools that run in your browser — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">&larr; All tools</a></p>
+  <h1>World Clock</h1>
+  <p class="lead">Live local times for major cities around the world, updated every second from your device's clock. Daylight saving time is handled automatically.</p>
+
+  <div class="card">
+    <p><strong>Your local time:</strong> <span id="local-time"></span> (<span id="local-zone"></span>)</p>
+    <div id="clock-list"></div>
+    <p class="hint">Times update every second. Add or remove cities below.</p>
+    <label for="add-city">Add a city</label>
+    <select id="add-city"></select>
+    <div class="btn-row">
+      <button id="add-btn" type="button">Add city</button>
+      <button id="reset-btn" class="secondary" type="button">Reset list</button>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>The clock reads the current time from your device and converts it into each city's time zone using your browser's built-in time-zone data. Because the conversion uses the official IANA time-zone database, daylight saving time is applied correctly for every city, on every date.</p>
+
+  <h2>Worked example</h2>
+  <div class="example">
+    <p><strong>Question:</strong> It is 12:00 noon in New York on a January day. What time is it in Tokyo?</p>
+    <p><strong>Answer:</strong> 02:00 the next morning in Tokyo. New York is on Eastern Standard Time (UTC−5) in January and Tokyo is on Japan Standard Time (UTC+9), a 14-hour difference that crosses the date line.</p>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <h3>Are the times live?</h3>
+    <p>Yes. The page refreshes every second using your device's clock, so it stays in step with real time as long as the page is open.</p>
+    <h3>Does it handle daylight saving time?</h3>
+    <p>Yes. Each city's time is computed with the IANA time-zone database, so cities switch to and from daylight saving time on their own schedules.</p>
+    <h3>Why does the date differ between cities?</h3>
+    <p>Because the world is divided into time zones spanning the International Date Line. When it is evening in New York, it is already the next day in Tokyo and Sydney.</p>
+    <h3>Can I add my own city?</h3>
+    <p>Yes — pick any city from the dropdown and press "Add city". Your list is saved on your device, so it will still be there next time you visit.</p>
+  </div>
+</main>
+<footer>
+  <p><a href="index.html">&larr; Back to all time &amp; productivity tools</a></p>
+  <p>Time &amp; Productivity Tools — all calculations run in your browser; nothing you type is sent anywhere.</p>
+</footer>
+<script src="tools.js"></script>
+<script>
+(function () {
+  var DEFAULT_CITIES = [
+    ['America/New_York', 'New York'],
+    ['America/Chicago', 'Chicago'],
+    ['America/Los_Angeles', 'Los Angeles'],
+    ['Europe/London', 'London'],
+    ['Europe/Paris', 'Paris'],
+    ['Asia/Dubai', 'Dubai'],
+    ['Asia/Karachi', 'Karachi'],
+    ['Asia/Tokyo', 'Tokyo'],
+    ['Australia/Sydney', 'Sydney']
+  ];
+  var STORAGE_KEY = 'worldClockCities';
+  var cities;
+  try {
+    cities = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_CITIES;
+  } catch (e) { cities = DEFAULT_CITIES; }
+
+  var listEl = document.getElementById('clock-list');
+  var addSel = document.getElementById('add-city');
+  TimeTools.TIME_ZONES.forEach(function (z) {
+    var o = document.createElement('option'); o.value = z[0]; o.textContent = z[1]; addSel.appendChild(o);
+  });
+
+  function render() {
+    var now = new Date();
+    document.getElementById('local-time').textContent =
+      now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('local-zone').textContent =
+      Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+    listEl.innerHTML = '';
+    cities.forEach(function (c) {
+      var row = document.createElement('div');
+      row.className = 'clock-row';
+      var time = new Intl.DateTimeFormat([], {
+        timeZone: c[0], hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+      }).format(now);
+      var date = new Intl.DateTimeFormat([], {
+        timeZone: c[0], weekday: 'short', month: 'short', day: 'numeric'
+      }).format(now);
+      var abbr = TimeTools.zoneAbbreviation(now, c[0]);
+      row.innerHTML = '<div><div class="city"></div><div class="date"></div></div>' +
+        '<div class="time"></div>';
+      row.querySelector('.city').textContent = c[1] + (abbr ? ' (' + abbr + ')' : '');
+      row.querySelector('.date').textContent = date;
+      row.querySelector('.time').textContent = time;
+      listEl.appendChild(row);
+    });
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cities)); } catch (e) {}
+  }
+
+  document.getElementById('add-btn').addEventListener('click', function () {
+    var zone = addSel.value;
+    var label = addSel.options[addSel.selectedIndex].textContent;
+    if (!cities.some(function (c) { return c[0] === zone; })) {
+      cities.push([zone, label.split(' (')[0]]);
+      save(); render();
+    }
+  });
+
+  document.getElementById('reset-btn').addEventListener('click', function () {
+    cities = DEFAULT_CITIES.slice();
+    save(); render();
+  });
+
+  render();
+  setInterval(render, 1000);
+})();
+</script>
+</body>
+</html>

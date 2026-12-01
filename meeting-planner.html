@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Meeting Planner — Find Overlapping Working Hours Across Time Zones</title>
+<meta name="description" content="Free meeting planner: pick 2–4 time zones and a date to find the working hours (9–5) that overlap for everyone. Daylight saving time handled automatically.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Time &amp; Productivity Tools</a>
+  <span>Free tools that run in your browser — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">&larr; All tools</a></p>
+  <h1>Meeting Planner</h1>
+  <p class="lead">Pick 2–4 time zones and a date. The planner shows each person's 9-to-5 working hours and the window where they all overlap — the best time to meet.</p>
+
+  <div class="card">
+    <label for="meet-date">Meeting date</label>
+    <input type="date" id="meet-date" value="2026-01-15">
+    <div id="zone-pickers"></div>
+    <div class="btn-row">
+      <button id="add-zone-btn" class="secondary" type="button">Add a time zone</button>
+      <button id="find-btn" type="button">Find overlapping hours</button>
+    </div>
+    <p class="hint">Working hours are 09:00–17:00 local time in each zone. You can compare up to 4 zones.</p>
+  </div>
+
+  <div class="result" id="result">
+    <div class="big" id="result-main"></div>
+    <p id="result-detail"></p>
+    <table>
+      <thead><tr><th>Time zone</th><th>Working hours (local)</th><th>Working hours (UTC)</th></tr></thead>
+      <tbody id="zone-table"></tbody>
+    </table>
+  </div>
+
+  <h2>How it works</h2>
+  <p>For each time zone you pick, the planner converts 09:00 and 17:00 local time on your chosen date into UTC. The overlap is the window where every zone's working hours intersect. If the overlap is shown in UTC, you can read each person's local start and end times in the table below it. Daylight saving time is handled automatically, so the answer is correct for the date you pick — not just for today.</p>
+
+  <h2>Worked example</h2>
+  <div class="example">
+    <p><strong>Question:</strong> On 15 January 2026, when can a team in New York and a team in London both be in working hours (9–5)?</p>
+    <p><strong>Answer:</strong> New York works 14:00–22:00 UTC and London works 09:00–17:00 UTC, so the overlap is 14:00–17:00 UTC — 3 hours. That is 09:00–12:00 in New York and 14:00–17:00 in London.</p>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <h3>Why is 9-to-5 used?</h3>
+    <p>It is the most common office working day. If your team works different hours, use the overlap window as a starting point and shift it — the table shows each zone's full working hours so you can judge for yourself.</p>
+    <h3>What if there is no overlap?</h3>
+    <p>The planner says so plainly. With zones far apart — for example Los Angeles and Tokyo — the working days barely touch. In that case, one side usually has to meet early in the morning or late in the evening.</p>
+    <h3>Does the date matter?</h3>
+    <p>Yes, because daylight saving time changes the offset between zones. New York and London are 5 hours apart in January but the overlap window can shift by an hour in March or October when the clocks change on different weekends.</p>
+    <h3>Can I compare more than 4 time zones?</h3>
+    <p>Not on this page — 4 zones keeps the result readable. For a bigger team, check the 4 zones with the widest spread first; if they overlap, the rest usually fit inside.</p>
+  </div>
+</main>
+<footer>
+  <p><a href="index.html">&larr; Back to all time &amp; productivity tools</a></p>
+  <p>Time &amp; Productivity Tools — all calculations run in your browser; nothing you type is sent anywhere.</p>
+</footer>
+<script src="tools.js"></script>
+<script>
+(function () {
+  var pickersEl = document.getElementById('zone-pickers');
+  var selects = [];
+
+  function addPicker(defaultZone) {
+    if (selects.length >= 4) return;
+    var n = selects.length + 1;
+    var label = document.createElement('label');
+    label.textContent = 'Time zone ' + n;
+    var sel = document.createElement('select');
+    TimeTools.TIME_ZONES.forEach(function (z) {
+      var o = document.createElement('option'); o.value = z[0]; o.textContent = z[1]; sel.appendChild(o);
+    });
+    sel.value = defaultZone;
+    pickersEl.appendChild(label);
+    pickersEl.appendChild(sel);
+    selects.push(sel);
+    document.getElementById('add-zone-btn').style.display = selects.length >= 4 ? 'none' : '';
+  }
+
+  addPicker('America/New_York');
+  addPicker('Europe/London');
+
+  document.getElementById('add-zone-btn').addEventListener('click', function () {
+    addPicker('Asia/Tokyo');
+  });
+
+  document.getElementById('find-btn').addEventListener('click', function () {
+    var date = document.getElementById('meet-date').value;
+    if (!date) { alert('Please pick a date first.'); return; }
+    var zones = selects.map(function (s) { return s.value; });
+    var labels = {};
+    selects.forEach(function (s) { labels[s.value] = s.options[s.selectedIndex].textContent; });
+    var res = TimeTools.workingHoursOverlap(zones, date);
+    var box = document.getElementById('result');
+    var tbody = document.getElementById('zone-table');
+    tbody.innerHTML = '';
+    res.perZone.forEach(function (p) {
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td'); td1.textContent = labels[p.zone];
+      var td2 = document.createElement('td');
+      td2.textContent = TimeTools.formatInZone(p.startUtc, p.zone).slice(11) + ' – ' +
+        TimeTools.formatInZone(p.endUtc, p.zone).slice(11);
+      var td3 = document.createElement('td');
+      td3.textContent = TimeTools.formatInZone(p.startUtc, 'UTC').slice(11) + ' – ' +
+        TimeTools.formatInZone(p.endUtc, 'UTC').slice(11) + ' UTC';
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tbody.appendChild(tr);
+    });
+    if (res.hasOverlap) {
+      var startUTC = TimeTools.formatInZone(res.startUtc, 'UTC');
+      var endUTC = TimeTools.formatInZone(res.endUtc, 'UTC');
+      var hours = res.overlapHours;
+      document.getElementById('result-main').textContent =
+        'Overlap: ' + startUTC.slice(11) + ' – ' + endUTC.slice(11) + ' UTC';
+      var perZoneText = res.perZone.map(function (p) {
+        return labels[p.zone] + ': ' +
+          TimeTools.formatInZone(res.startUtc, p.zone).slice(11) + ' – ' +
+          TimeTools.formatInZone(res.endUtc, p.zone).slice(11);
+      }).join('  •  ');
+      document.getElementById('result-detail').textContent =
+        'That is ' + (hours % 1 === 0 ? hours : hours.toFixed(1)) + ' hour' + (hours === 1 ? '' : 's') +
+        ' when everyone is in working hours. In local times: ' + perZoneText + '.';
+    } else {
+      document.getElementById('result-main').textContent = 'No overlapping working hours';
+      document.getElementById('result-detail').textContent =
+        'On ' + date + ' these time zones share no 9-to-5 window. Someone would need to meet outside working hours — try fewer zones or a different date.';
+    }
+    box.classList.add('show');
+  });
+})();
+</script>
+</body>
+</html>

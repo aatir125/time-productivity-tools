@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Online Stopwatch — Start, Stop, Reset &amp; Lap Times</title>
+<meta name="description" content="Free online stopwatch with start, stop, reset, and lap times. Times workouts, cooking, studying, and anything else — no sign-up needed.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Time &amp; Productivity Tools</a>
+  <span>Free tools that run in your browser — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">&larr; All tools</a></p>
+  <h1>Stopwatch</h1>
+  <p class="lead">A simple, accurate stopwatch with lap times. Start it, stop it, record laps, and reset — all in your browser.</p>
+
+  <div class="card">
+    <div class="timer-display" id="display">00:00.00</div>
+    <div class="btn-row">
+      <button id="start-stop-btn" type="button">Start</button>
+      <button id="lap-btn" class="secondary" type="button">Lap</button>
+      <button id="reset-btn" class="secondary" type="button">Reset</button>
+    </div>
+    <h2>Laps</h2>
+    <table id="lap-table">
+      <thead><tr><th>Lap</th><th class="num">Lap time</th><th class="num">Total</th></tr></thead>
+      <tbody id="lap-body"></tbody>
+    </table>
+    <p class="hint" id="no-laps">No laps yet — press "Lap" while the stopwatch is running.</p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>Press <strong>Start</strong> and the stopwatch counts up in hundredths of a second. Press <strong>Lap</strong> to record the current time without stopping the count — each lap shows both the time since the previous lap and the total elapsed time. <strong>Stop</strong> pauses the count, and <strong>Reset</strong> clears everything back to zero.</p>
+
+  <h2>Worked example</h2>
+  <div class="example">
+    <p><strong>Question:</strong> You run two laps of a track. The first lap takes 1 minute 1.52 seconds and the second takes 58.40 seconds. What does the stopwatch show?</p>
+    <p><strong>Answer:</strong> After lap 1 it shows 01:01.52. After lap 2 it shows 01:59.92 total, with lap 2 recorded as 00:58.40 — the lap time is the gap between the two presses, not the total.</p>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <h3>How accurate is the stopwatch?</h3>
+    <p>It measures against your device's clock and displays hundredths of a second. For everyday timing — workouts, cooking, study sessions — it is more than accurate enough. It is not certified for official sports timing.</p>
+    <h3>Does it keep running if I switch tabs?</h3>
+    <p>Yes. The elapsed time is calculated from the real clock, so it keeps counting even if the tab is in the background or the display updates slowly.</p>
+    <h3>Can I record laps after stopping?</h3>
+    <p>No — laps are recorded while the stopwatch is running. If it is stopped, press "Start" again first, then "Lap".</p>
+    <h3>Are my laps saved if I close the page?</h3>
+    <p>No. Laps live only while the page is open. Write down any times you want to keep before closing the tab.</p>
+  </div>
+</main>
+<footer>
+  <p><a href="index.html">&larr; Back to all time &amp; productivity tools</a></p>
+  <p>Time &amp; Productivity Tools — all calculations run in your browser; nothing you type is sent anywhere.</p>
+</footer>
+<script src="tools.js"></script>
+<script>
+(function () {
+  var elapsed = 0;        // accumulated ms before the current run
+  var startedAt = null;   // timestamp of the current run, or null
+  var interval = null;
+  var laps = [];          // elapsed ms at each lap press
+
+  var display = document.getElementById('display');
+  var startStopBtn = document.getElementById('start-stop-btn');
+  var lapBody = document.getElementById('lap-body');
+  var noLaps = document.getElementById('no-laps');
+
+  function current() {
+    return elapsed + (startedAt === null ? 0 : Date.now() - startedAt);
+  }
+
+  function render() {
+    display.textContent = TimeTools.formatStopwatch(current());
+  }
+
+  function renderLaps() {
+    lapBody.innerHTML = '';
+    noLaps.style.display = laps.length ? 'none' : 'block';
+    var prev = 0;
+    laps.forEach(function (lapMs, i) {
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td'); td1.textContent = 'Lap ' + (i + 1);
+      var td2 = document.createElement('td'); td2.className = 'num'; td2.textContent = TimeTools.formatStopwatch(lapMs - prev);
+      var td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = TimeTools.formatStopwatch(lapMs);
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      lapBody.appendChild(tr);
+      prev = lapMs;
+    });
+  }
+
+  startStopBtn.addEventListener('click', function () {
+    if (startedAt === null) {
+      startedAt = Date.now();
+      interval = setInterval(render, 31);
+      startStopBtn.textContent = 'Stop';
+    } else {
+      elapsed = current();
+      startedAt = null;
+      clearInterval(interval); interval = null;
+      startStopBtn.textContent = 'Start';
+      render();
+    }
+  });
+
+  document.getElementById('lap-btn').addEventListener('click', function () {
+    if (startedAt === null) return;
+    laps.push(current());
+    renderLaps();
+  });
+
+  document.getElementById('reset-btn').addEventListener('click', function () {
+    if (interval) clearInterval(interval);
+    interval = null;
+    elapsed = 0; startedAt = null; laps = [];
+    startStopBtn.textContent = 'Start';
+    render(); renderLaps();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

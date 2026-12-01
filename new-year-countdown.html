@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Year Countdown — How Many Days Until January 1?</title>
+<meta name="description" content="Free New Year countdown: how many days, hours, minutes, and seconds until midnight on January 1. Updates live, no sign-up needed.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Time &amp; Productivity Tools</a>
+  <span>Free tools that run in your browser — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">&larr; All tools</a></p>
+  <h1>🎉 New Year Countdown</h1>
+  <p class="lead">How long until the New Year? The countdown below ticks down to midnight at the start of 1 January, in your local time.</p>
+
+  <div class="card">
+    <div class="countdown-grid">
+      <div class="countdown-box"><div class="num" id="cd-days">0</div><div class="lbl">Days</div></div>
+      <div class="countdown-box"><div class="num" id="cd-hours">0</div><div class="lbl">Hours</div></div>
+      <div class="countdown-box"><div class="num" id="cd-mins">0</div><div class="lbl">Minutes</div></div>
+      <div class="countdown-box"><div class="num" id="cd-secs">0</div><div class="lbl">Seconds</div></div>
+    </div>
+    <p class="hint" id="cd-target" style="text-align:center"></p>
+    <p id="cd-message" style="text-align:center; font-weight:700"></p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>This page counts down to the next 1 January at 00:00 in your local time zone. It updates every second against your device's clock, and as soon as the New Year begins it automatically starts counting down to the following year.</p>
+
+  <h2>Worked example</h2>
+  <div class="example">
+    <p><strong>Question:</strong> If it is 31 December at 6:00 PM, how long is it until the New Year?</p>
+    <p><strong>Answer:</strong> Exactly 6 hours — 0 days, 6 hours, 0 minutes, 0 seconds. The countdown reaches zero at midnight, when the new year begins.</p>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <h3>What exactly does the countdown target?</h3>
+    <p>Midnight (00:00) at the start of 1 January in your local time zone — the first moment of the new year.</p>
+    <h3>What happens after midnight on New Year's Day?</h3>
+    <p>The countdown shows all zeros at the moment the year turns, then immediately starts counting down to the next 1 January.</p>
+    <h3>Why might my countdown differ from a friend's?</h3>
+    <p>Because the target is midnight in each person's own local time zone. The New Year arrives in Sydney about 16 hours before it arrives in New York.</p>
+    <h3>Does the page need the internet to count?</h3>
+    <p>No. It uses your device's clock, so it works offline once the page has loaded.</p>
+  </div>
+</main>
+<footer>
+  <p><a href="index.html">&larr; Back to all time &amp; productivity tools</a></p>
+  <p>Time &amp; Productivity Tools — all calculations run in your browser; nothing you type is sent anywhere.</p>
+</footer>
+<script src="tools.js"></script>
+<script>
+(function () {
+  function tick() {
+    var now = new Date();
+    var target = TimeTools.nextNewYear(now);
+    var remaining = TimeTools.secondsUntil(target, now);
+    var b = TimeTools.breakdownSeconds(remaining);
+    document.getElementById('cd-days').textContent = b.days;
+    document.getElementById('cd-hours').textContent = b.hours;
+    document.getElementById('cd-mins').textContent = b.minutes;
+    document.getElementById('cd-secs').textContent = b.seconds;
+    document.getElementById('cd-target').textContent =
+      'Counting down to 1 January ' + target.getFullYear() + '.';
+    document.getElementById('cd-message').textContent =
+      remaining === 0 ? '🎉 Happy New Year!' : '';
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

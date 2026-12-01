@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Time Zone Converter — Convert Time Between Any Two Time Zones</title>
+<meta name="description" content="Free time zone converter: convert a date and time between any two time zones. Daylight saving time is handled automatically by your browser.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Time &amp; Productivity Tools</a>
+  <span>Free tools that run in your browser — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">&larr; All tools</a></p>
+  <h1>Time Zone Converter</h1>
+  <p class="lead">Convert a date and time from one time zone to another. Daylight saving time is handled automatically using your browser's built-in time-zone data.</p>
+
+  <div class="card">
+    <label for="conv-date">Date</label>
+    <input type="date" id="conv-date" value="2026-01-01">
+    <label for="conv-time">Time</label>
+    <input type="time" id="conv-time" value="12:00">
+    <label for="from-zone">From time zone</label>
+    <select id="from-zone"></select>
+    <label for="to-zone">To time zone</label>
+    <select id="to-zone"></select>
+    <button id="convert-btn" type="button">Convert time</button>
+    <button id="swap-btn" class="secondary" type="button">Swap zones</button>
+  </div>
+
+  <div class="result" id="result">
+    <div class="big" id="result-main"></div>
+    <p id="result-detail"></p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>Pick a date, a time, and the time zone that time is in. Then pick the time zone you want to convert to and press <strong>Convert time</strong>. The converter works out the exact instant your date and time represent, then shows what the clock reads in the target zone at that same instant — including any daylight saving time in force on that date.</p>
+
+  <h2>Worked example</h2>
+  <div class="example">
+    <p><strong>Question:</strong> A call is scheduled for 12:00 noon on 1 January 2026 in New York. What time is that in London?</p>
+    <p><strong>Answer:</strong> 17:00 (5:00 PM) the same day in London. In January New York is on Eastern Standard Time (UTC−5) and London is on Greenwich Mean Time (UTC+0), so London is 5 hours ahead.</p>
+    <p>Try it: set the date to 2026-01-01, the time to 12:00, "From" to New York, and "To" to London.</p>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <h3>Does this handle daylight saving time?</h3>
+    <p>Yes. The conversion uses your browser's built-in IANA time-zone database, which knows when each zone starts and ends daylight saving time. A July conversion and a January conversion between the same two cities can give different hour differences — that is correct.</p>
+    <h3>Why does the time sometimes change by a different number of hours?</h3>
+    <p>Because daylight saving time starts and ends on different dates in different countries. For example, New York and London are 5 hours apart in both January and July, but New York and Sydney differ by 16 hours in January and 14 hours in July.</p>
+    <h3>Is my data sent anywhere?</h3>
+    <p>No. The conversion happens entirely in your browser. Nothing you enter leaves your device.</p>
+    <h3>Can I convert a time in the past or far future?</h3>
+    <p>Yes, for any date your browser's time-zone data covers — in practice, from the 1970s to the late 2030s and beyond. Very old dates may use older time-zone rules.</p>
+  </div>
+</main>
+<footer>
+  <p><a href="index.html">&larr; Back to all time &amp; productivity tools</a></p>
+  <p>Time &amp; Productivity Tools — all calculations run in your browser; nothing you type is sent anywhere.</p>
+</footer>
+<script src="tools.js"></script>
+<script>
+(function () {
+  var fromSel = document.getElementById('from-zone');
+  var toSel = document.getElementById('to-zone');
+  TimeTools.TIME_ZONES.forEach(function (z) {
+    var o1 = document.createElement('option'); o1.value = z[0]; o1.textContent = z[1]; fromSel.appendChild(o1);
+    var o2 = document.createElement('option'); o2.value = z[0]; o2.textContent = z[1]; toSel.appendChild(o2);
+  });
+  fromSel.value = 'America/New_York';
+  toSel.value = 'Europe/London';
+
+  document.getElementById('convert-btn').addEventListener('click', function () {
+    var date = document.getElementById('conv-date').value;
+    var time = document.getElementById('conv-time').value;
+    var from = fromSel.value, to = toSel.value;
+    var out = TimeTools.convertTime(date, time, from, to);
+    var box = document.getElementById('result');
+    if (!out) {
+      document.getElementById('result-main').textContent = 'Please enter a valid date and time.';
+      document.getElementById('result-detail').textContent = '';
+      box.classList.add('show');
+      return;
+    }
+    var fromLabel = fromSel.options[fromSel.selectedIndex].textContent;
+    var toLabel = toSel.options[toSel.selectedIndex].textContent;
+    document.getElementById('result-main').textContent = out.date + ' ' + out.time + (out.abbreviation ? ' ' + out.abbreviation : '');
+    document.getElementById('result-detail').textContent =
+      date + ' ' + time + ' in ' + fromLabel + ' is ' + out.dateTime + ' in ' + toLabel + '.';
+    box.classList.add('show');
+  });
+
+  document.getElementById('swap-btn').addEventListener('click', function () {
+    var tmp = fromSel.value; fromSel.value = toSel.value; toSel.value = tmp;
+  });
+})();
+</script>
+</body>
+</html>

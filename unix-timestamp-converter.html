@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Unix Timestamp Converter — Timestamp to Date &amp; Date to Timestamp</title>
+<meta name="description" content="Free Unix timestamp converter: convert Unix timestamps in seconds or milliseconds to readable dates (UTC and local), and convert dates back to timestamps.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Time &amp; Productivity Tools</a>
+  <span>Free tools that run in your browser — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">&larr; All tools</a></p>
+  <h1>Unix Timestamp Converter</h1>
+  <p class="lead">Convert a Unix timestamp to a readable date — in UTC and in your local time — or convert a date back into a timestamp. Works with seconds and milliseconds.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Timestamp → date</h2>
+    <label for="ts-input">Unix timestamp</label>
+    <input type="number" id="ts-input" value="1704067200" placeholder="e.g. 1704067200">
+    <label for="ts-unit">Unit</label>
+    <select id="ts-unit">
+      <option value="s" selected>Seconds</option>
+      <option value="ms">Milliseconds</option>
+    </select>
+    <button id="ts-to-date-btn" type="button">Convert to date</button>
+    <button id="now-btn" class="secondary" type="button">Use current timestamp</button>
+  </div>
+
+  <div class="result" id="result-ts">
+    <div class="big" id="result-ts-utc"></div>
+    <p id="result-ts-local"></p>
+    <p id="result-ts-other" class="hint"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Date → timestamp</h2>
+    <label for="date-input">Date (UTC)</label>
+    <input type="date" id="date-input" value="2024-01-01">
+    <label for="time-input">Time (UTC)</label>
+    <input type="time" id="time-input" value="00:00" step="1">
+    <button id="date-to-ts-btn" type="button">Convert to timestamp</button>
+  </div>
+
+  <div class="result" id="result-date">
+    <div class="big" id="result-date-secs"></div>
+    <p id="result-date-ms" class="hint"></p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>A Unix timestamp counts the seconds (or milliseconds) since 1 January 1970, 00:00:00 UTC — the "epoch". To convert a timestamp to a date, enter it above and choose whether it is in seconds or milliseconds. To go the other way, enter a date and time in UTC and the converter counts the seconds from the epoch to that moment.</p>
+
+  <h2>Worked example</h2>
+  <div class="example">
+    <p><strong>Question:</strong> What date is Unix timestamp 1704067200?</p>
+    <p><strong>Answer:</strong> 1 January 2024, 00:00:00 UTC — exactly midnight at the start of 2024. In milliseconds the same moment is 1704067200000.</p>
+    <p>Try it: enter 1704067200 with "Seconds" selected and press "Convert to date".</p>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+    <h3>What is a Unix timestamp?</h3>
+    <p>A single number counting seconds since 1 January 1970, 00:00:00 UTC. Computers use it because it is a plain number — easy to store, compare, and sort — with no time zones or date formats to argue about.</p>
+    <h3>Seconds or milliseconds — which do I have?</h3>
+    <p>Count the digits. A timestamp in seconds is 10 digits today (for example 1704067200); in milliseconds it is 13 digits (1704067200000). JavaScript's Date.now() returns milliseconds, while most APIs and databases use seconds.</p>
+    <h3>Why does the local time differ from the UTC time?</h3>
+    <p>UTC is the same everywhere. Your local time is UTC plus your time-zone offset, which changes with daylight saving time. The same timestamp can be 31 December in New York and 1 January in London.</p>
+    <h3>What is the largest timestamp this handles?</h3>
+    <p>Anything JavaScript dates can represent — comfortably up to the year 275760. In practice, timestamps for the next few decades are the ones you will meet.</p>
+  </div>
+</main>
+<footer>
+  <p><a href="index.html">&larr; Back to all time &amp; productivity tools</a></p>
+  <p>Time &amp; Productivity Tools — all calculations run in your browser; nothing you type is sent anywhere.</p>
+</footer>
+<script src="tools.js"></script>
+<script>
+(function () {
+  document.getElementById('ts-to-date-btn').addEventListener('click', function () {
+    var raw = document.getElementById('ts-input').value.trim();
+    var isMs = document.getElementById('ts-unit').value === 'ms';
+    var utc = TimeTools.timestampToUTC(raw, isMs);
+    var box = document.getElementById('result-ts');
+    if (utc === null) {
+      document.getElementById('result-ts-utc').textContent = 'Not a valid timestamp.';
+      document.getElementById('result-ts-local').textContent = '';
+      document.getElementById('result-ts-other').textContent = '';
+      box.classList.add('show');
+      return;
+    }
+    var ms = isMs ? Number(raw) : Number(raw) * 1000;
+    var d = new Date(ms);
+    document.getElementById('result-ts-utc').textContent = utc;
+    document.getElementById('result-ts-local').textContent =
+      'Local time: ' + d.toLocaleString() + ' (' +
+      (Intl.DateTimeFormat().resolvedOptions().timeZone || 'local') + ')';
+    document.getElementById('result-ts-other').textContent =
+      isMs ? 'In seconds: ' + Math.floor(ms / 1000) : 'In milliseconds: ' + ms;
+    box.classList.add('show');
+  });
+
+  document.getElementById('now-btn').addEventListener('click', function () {
+    var nowMs = Date.now();
+    var unit = document.getElementById('ts-unit').value;
+    document.getElementById('ts-input').value = unit === 'ms' ? nowMs : Math.floor(nowMs / 1000);
+    document.getElementById('ts-to-date-btn').click();
+  });
+
+  document.getElementById('date-to-ts-btn').addEventListener('click', function () {
+    var date = document.getElementById('date-input').value;
+    var time = document.getElementById('time-input').value || '00:00';
+    var secs = TimeTools.dateToUnixUTC(date, time);
+    var box = document.getElementById('result-date');
+    if (secs === null) {
+      document.getElementById('result-date-secs').textContent = 'Please enter a valid date and time.';
+      document.getElementById('result-date-ms').textContent = '';
+    } else {
+      document.getElementById('result-date-secs').textContent = secs + ' seconds';
+      document.getElementById('result-date-ms').textContent = 'In milliseconds: ' + (secs * 1000) +
+        '  •  That is ' + date + ' ' + time + ' UTC.';
+    }
+    box.classList.add('show');
+  });
+})();
+</script>
+</body>
+</html>
